@@ -5,10 +5,21 @@ performs the REAL action in the database and returns an honest result message.
 English is fully supported. Hindi and Telugu are supported at keyword level: common
 words are translated into English keywords first, then the same rules are used.
 """
+import os
 import re
 from datetime import timedelta
 
 import database as db
+
+def get_cloud_ai_status():
+    """Returns (status_code, status_message) regarding external cloud AI keys."""
+    gemini = os.environ.get("GEMINI_API_KEY", "").strip()
+    openai = os.environ.get("OPENAI_API_KEY", "").strip()
+    if gemini:
+        return "configured", "Google Gemini API key configured"
+    if openai:
+        return "configured", "OpenAI API key configured"
+    return "not_set", "Cloud AI key not set (operating with built-in offline NLP engine)"
 
 NAME = r"[A-Za-z\u0900-\u097F\u0C00-\u0C7F]+"
 PRONOUNS = {"i", "we", "you", "me", "he", "she", "they", "someone", "customer", "a", "the", "my", "it"}
@@ -214,6 +225,13 @@ def run_shopkeeper(raw, shop_id):
     amount_fb, t_noamt_fb = extract_amount(t, fallback=True)
     is_query = _has(t, "show", "list", "view", "display", "how", "what", "total", "who", "which")
 
+    # 0) key status check --------------------------------------------------
+    if _has(t, "api key", "secret key", "key set", "openai key", "gemini key") or (_has(t, "key") and _has(t, "set", "status", "check")):
+        status, msg = get_cloud_ai_status()
+        if status == "not_set":
+            return _res(True, "key_status", "Key not set: Dukaan-Mitra starts and runs fully offline with its built-in NLP engine without any secret keys. (Optional GEMINI_API_KEY can be added in .env if desired).")
+        return _res(True, "key_status", f"Cloud AI key status: {msg}.")
+
     # 1) low stock ---------------------------------------------------------
     if _has(t, "low", "running", "shortage", "finishing") and _has(t, "stock", "products", "items", "inventory"):
         low = db.low_stock(shop_id)
@@ -341,7 +359,9 @@ def run_shopkeeper(raw, shop_id):
         e = db.expense_total(shop_id, today, today)
         return _res(True, "net_balance", f"Today: sales {inr(s)} − expenses {inr(e)} = net {inr(s - e)}.")
 
-    return _res(False, "unknown", HELP_SHOP)
+    status, _ = get_cloud_ai_status()
+    key_note = " (Note: Cloud AI key not set; running on built-in offline NLP engine)." if status == "not_set" else ""
+    return _res(False, "unknown", HELP_SHOP + key_note)
 
 
 # =========================================================================== CUSTOMER
@@ -434,7 +454,17 @@ def run_customer(raw, session_id, shop_id):
         return _res(True, "product_info", f"{prod['name']}: {inr(prod['price'])} per {prod['unit']}. " +
                     ("In stock." if prod["stock"] > 0 else "Currently out of stock."))
 
+    # key check in customer mode -------------------------------------------------
+    if _has(t, "api key", "secret key", "key set", "openai key", "gemini key") or (_has(t, "key") and _has(t, "set", "status", "check")):
+        status, msg = get_cloud_ai_status()
+        if status == "not_set":
+            return _res(True, "key_status", "Key not set: Dukaan-Mitra starts and runs fully offline with its built-in NLP engine without any secret keys.")
+        return _res(True, "key_status", f"Cloud AI key status: {msg}.")
+
     if _has(t, "have", "price", "cost", "available", "need", "want", "add", "buy"):
         return _res(False, "not_found", "Sorry, I couldn't find that item in this shop's inventory. Check the Browse Products tab.")
+
+    status, _ = get_cloud_ai_status()
+    key_note = " (Note: Cloud AI key not set; running on built-in offline NLP engine)." if status == "not_set" else ""
     return _res(False, "unknown", "I didn't understand. Try: “Do you have sugar?”, “Add two packets of biscuits to my list”, "
-                                  "“How much will my shopping cost?” or “Remove rice from my list”.")
+                                  "“How much will my shopping cost?” or “Remove rice from my list”." + key_note)

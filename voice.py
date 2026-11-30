@@ -40,8 +40,8 @@ def speak(text, auto=True, height=52):
     safe = json.dumps(text).replace("</", "<\\/")
     html = f"""
     <div style="font-family:sans-serif">
-      <button id="b" style="background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE;border-radius:999px;
-        padding:8px 18px;font-size:14px;cursor:pointer;font-weight:600">🔊 Hear response</button>
+      <button id="b" style="background:#F0FDFA;color:#0F766E;border:1px solid #99F6E4;border-radius:999px;
+        padding:7px 18px;font-size:13.5px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px">🔊 Hear audio response</button>
     </div>
     <script>
       const msg = {safe};

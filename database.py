@@ -26,8 +26,11 @@ except Exception:
     _TZ = None
 
 DB_PATH = os.environ.get(
-    "VOICELEDGER_DB",
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "voiceledger.db"),
+    "DUKAAN_MITRA_DB",
+    os.environ.get(
+        "VOICELEDGER_DB",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "voiceledger.db"),
+    ),
 )
 
 EXPENSE_CATEGORIES = ["Supplies", "Rent", "Utilities", "Transport", "Salary", "Food", "Other"]

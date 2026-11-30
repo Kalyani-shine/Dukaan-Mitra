@@ -1,8 +1,16 @@
+version: '3.8'
+
 services:
-  voiceledger:
+  app:
     build: .
+    container_name: dukaan-mitra
     ports:
       - "8501:8501"
     volumes:
-      - ./data:/app/data      # keeps your database after the container stops
+      - .:/app
+      - ./data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+      - VOICELEDGER_PUBLIC_URL=http://localhost:8501
+      - DUKAAN_MITRA_PUBLIC_URL=http://localhost:8501
     restart: unless-stopped
